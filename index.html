@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 반 영상 감상 – 어울리는 말 고르기</title>
+<style>
+:root{--ink:#1f2a44;--paper:#f7f9fc;--card:#fff;--line:#d5dcea;--navy:#26396b;--gold:#f2b705;--gold-soft:#fff4cc;--ok:#1f8a5b;--err:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:20px;line-height:1.5}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header h1{margin:0;font-size:20px;font-weight:700}
+header .who{font-size:16px;opacity:.9}
+main{max-width:860px;margin:0 auto;padding:20px}
+h2{font-size:28px;margin:8px 0 6px}
+p.sub{margin:0 0 18px;color:#4a5878;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.big{min-height:84px;font:inherit;font-size:26px;font-weight:700;color:var(--navy);background:var(--card);border:3px solid var(--line);border-radius:16px;cursor:pointer;padding:10px}
+.big:active,.big:focus-visible{border-color:var(--navy);outline:3px solid var(--gold);outline-offset:2px}
+.big.done{background:#e6f5ee;border-color:var(--ok);color:var(--ok)}
+.big.done::after{content:" ✓"}
+.big[disabled]{opacity:.45}
+.back{margin-top:22px;background:none;border:0;font:inherit;font-size:18px;color:var(--navy);text-decoration:underline;cursor:pointer;padding:8px 0}
+.set{margin:0 0 14px;padding:12px 14px 14px;background:var(--card);border:2px solid var(--line);border-radius:14px}
+.set h3{margin:0 0 8px;font-size:18px;color:#4a5878}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:20px;padding:10px 16px;min-height:52px;border-radius:30px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chip[disabled]{opacity:.35;cursor:default}
+.bar{position:sticky;bottom:0;background:var(--paper);border-top:2px solid var(--line);padding:12px 0;margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.count{font-size:22px;font-weight:700}
+.send{font:inherit;font-size:24px;font-weight:700;padding:14px 34px;border:0;border-radius:14px;background:var(--gold);color:var(--ink);cursor:pointer}
+.send[disabled]{background:#e3e7ef;color:#8a94ab;cursor:default}
+.msg{min-height:28px;color:var(--err);font-size:18px;margin:4px 0}
+.thanks{text-align:center;padding:50px 10px}
+.thanks .mark{font-size:72px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><h1>졸업영상 감상 – 어울리는 말 고르기</h1><div class="who" id="who"></div></header>
+<main>
+  <section id="s-class">
+    <h2>우리 반은 몇 반인가요?</h2>
+    <p class="sub">내 반을 눌러 주세요.</p>
+    <div class="grid" id="classBtns"></div>
+  </section>
+
+  <section id="s-group" class="hide">
+    <h2>우리 모둠은 몇 모둠인가요?</h2>
+    <p class="sub">내가 만든 영상의 모둠을 눌러 주세요.</p>
+    <div class="grid" id="groupBtns"></div>
+    <button class="back" data-go="class">← 반 다시 고르기</button>
+  </section>
+
+  <section id="s-target" class="hide">
+    <h2>어느 모둠 영상을 봤나요?</h2>
+    <p class="sub" id="targetSub">영상이 끝나면 그 모둠을 눌러 주세요. ✓ 는 이미 보낸 영상이에요.</p>
+    <div class="grid" id="targetBtns"></div>
+    <button class="back" data-go="group">← 내 모둠 다시 고르기</button>
+  </section>
+
+  <section id="s-words" class="hide">
+    <h2 id="wordsTitle"></h2>
+    <p class="sub">이 영상에 어울리는 말을 <b>3개</b> 골라 주세요.</p>
+    <div id="wordSets"></div>
+    <div class="msg" id="msg" role="alert"></div>
+    <div class="bar">
+      <div class="count" id="count">0 / 3개 골랐어요</div>
+      <button class="send" id="send" disabled>보내기</button>
+    </div>
+    <button class="back" data-go="target">← 영상 다시 고르기</button>
+  </section>
+
+  <section id="s-thanks" class="hide">
+    <div class="thanks">
+      <div class="mark">👏</div>
+      <h2 id="thanksTitle">고마워요!</h2>
+      <p class="sub" id="thanksSub"></p>
+      <button class="big" id="thanksNext" style="min-width:260px">다음 영상 고르기</button>
+    </div>
+  </section>
+
+  <section id="s-end" class="hide">
+    <div class="thanks">
+      <div class="mark">🎓</div>
+      <h2>모두 마쳤어요!</h2>
+      <p class="sub">친구들의 영상을 잘 봐 주어서 고마워요.</p>
+      <button class="back" id="restart">다음 친구가 사용할 때 눌러 주세요 (처음으로)</button>
+    </div>
+  </section>
+</main>
+
+<script>
+// ★ 4단계에서 만든 Apps Script 웹 앱 주소를 아래 따옴표 안에 붙여 넣으세요.
+const API_URL = "https://script.google.com/macros/s/AKfycbxr96aMOoPXckxd6BXnIKBJHQUOaW02f9x8TEFideBoe6yS8Dhx63xOoacNbxLdwkgN/exec";
+
+const CLASSES = [1,2,3,4,5];
+const GROUPS = [1,2,3,4,5];
+const WORD_SETS = [
+  ["마음이 움직였어요", ["뭉클하다","따뜻하다","감동적이다","웃음이 난다","설렌다","추억이 떠오른다"]],
+  ["재미있었어요", ["재미있다","유쾌하다","신난다","기발하다"]],
+  ["새로웠어요", ["신선하다","독특하다","색다르다"]],
+  ["이야기가 잘 보였어요", ["이야기가 잘 보인다","이해하기 쉽다","공감된다","우리 이야기 같다"]],
+  ["장면과 소리가 좋았어요", ["장면이 멋지다","깔끔하다","소리가 잘 어울린다","글자가 잘 보인다"]],
+  ["정성이 느껴졌어요", ["정성스럽다","협동이 느껴진다","자신감이 느껴진다"]],
+  ["더 보고 싶어요", ["궁금하다","더 보고 싶다","또 보고 싶다"]],
+  ["졸업이라서", ["그립다","아쉽다","자랑스럽다"]]
+];
+const KEY = "gradvid_state_v1";
+const $ = id => document.getElementById(id);
+let st = load() || {cls:null, grp:null, sid:null, done:{}};
+let target = null, picked = [];
+
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} }
+function newSid(){ return "s" + Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4); }
+function show(name){
+  ["class","group","target","words","thanks","end"].forEach(n => $("s-"+n).classList.toggle("hide", n!==name));
+  $("who").textContent = st.cls && st.grp ? st.cls+"반 "+st.grp+"모둠" : (st.cls ? st.cls+"반" : "");
+  window.scrollTo(0,0);
+}
+function makeBtns(box, list, onPick, label, doneMap){
+  box.textContent = "";
+  list.forEach(n => {
+    const b = document.createElement("button");
+    b.className = "big" + (doneMap && doneMap[n] ? " done" : "");
+    b.textContent = label(n);
+    b.onclick = () => onPick(n);
+    box.appendChild(b);
+  });
+}
+function goTarget(){
+  const others = GROUPS.filter(g => g !== st.grp);
+  makeBtns($("targetBtns"), others, openWords, n => n+"모둠", st.done);
+  show(others.every(g => st.done[g]) ? "end" : "target");
+}
+function openWords(t){
+  target = t; picked = (st.done[t] || []).slice();
+  $("wordsTitle").textContent = t + "모둠 영상에 어울리는 말은?";
+  const box = $("wordSets"); box.textContent = "";
+  WORD_SETS.forEach(([title, words]) => {
+    const s = document.createElement("div"); s.className = "set";
+    const h = document.createElement("h3"); h.textContent = title; s.appendChild(h);
+    const c = document.createElement("div"); c.className = "chips";
+    words.forEach(w => {
+      const b = document.createElement("button");
+      b.className = "chip"; b.textContent = w; b.dataset.w = w;
+      b.setAttribute("aria-pressed", picked.includes(w));
+      b.onclick = () => toggle(w);
+      c.appendChild(b);
+    });
+    s.appendChild(c); box.appendChild(s);
+  });
+  $("msg").textContent = ""; refresh(); show("words");
+}
+function toggle(w){
+  const i = picked.indexOf(w);
+  if (i >= 0) picked.splice(i,1); else if (picked.length < 3) picked.push(w);
+  refresh();
+}
+function refresh(){
+  document.querySelectorAll(".chip").forEach(b => {
+    const on = picked.includes(b.dataset.w);
+    b.setAttribute("aria-pressed", on);
+    b.disabled = !on && picked.length >= 3;
+  });
+  $("count").textContent = picked.length + " / 3개 골랐어요";
+  $("send").disabled = picked.length !== 3;
+}
+async function submit(){
+  const btn = $("send"); btn.disabled = true; $("msg").textContent = "";
+  try{
+    const res = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body: JSON.stringify({cls:st.cls, group:st.grp, target:target, sid:st.sid, words:picked})});
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || "fail");
+    st.done[target] = picked.slice(); save();
+    const left = GROUPS.filter(g => g !== st.grp && !st.done[g]).length;
+    $("thanksTitle").textContent = "고마워요!";
+    $("thanksSub").textContent = left ? "아직 "+left+"개 영상이 남았어요." : "모든 영상을 다 봤어요.";
+    $("thanksNext").textContent = left ? "다음 영상 고르기" : "끝내기";
+    show("thanks");
+  }catch(e){
+    $("msg").textContent = "보내지 못했어요. 인터넷을 확인하고 '보내기'를 다시 눌러 주세요.";
+    btn.disabled = picked.length !== 3;
+  }
+}
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => {
+  const to = b.dataset.go;
+  if (to === "class") { st = {cls:null, grp:null, sid:null, done:{}}; save(); show("class"); }
+  else if (to === "group") { st.grp = null; st.sid = null; st.done = {}; save(); show("group"); }
+  else if (to === "target") goTarget();
+});
+$("send").onclick = submit;
+$("thanksNext").onclick = goTarget;
+$("restart").onclick = () => { st = {cls:null, grp:null, sid:null, done:{}}; save(); show("class"); };
+
+makeBtns($("classBtns"), CLASSES, n => { st.cls = n; show("group"); save(); }, n => n+"반");
+makeBtns($("groupBtns"), GROUPS, n => { st.grp = n; st.sid = newSid(); st.done = {}; save(); goTarget(); }, n => n+"모둠");
+
+// 새로고침해도 하던 곳에서 이어서
+if (st.cls && st.grp && st.sid) goTarget(); else if (st.cls) show("group"); else show("class");
+</script>
+</body>
+</html>

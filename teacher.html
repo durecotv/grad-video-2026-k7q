@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>교사용 – 감상 결과</title>
+<style>
+:root{--ink:#1f2a44;--paper:#f7f9fc;--line:#d5dcea;--navy:#26396b;--gold:#f2b705}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:18px;line-height:1.5}
+header{background:var(--navy);color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header h1{margin:0;font-size:19px}
+main{max-width:1100px;margin:0 auto;padding:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;align-items:center}
+.row b{margin-right:4px}
+button,input{font:inherit}
+.tab{padding:9px 20px;border-radius:24px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;font-weight:600}
+.tab[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.tab small{font-weight:400;opacity:.8}
+.act{padding:9px 18px;border-radius:10px;border:0;background:var(--gold);color:var(--ink);font-weight:700;cursor:pointer}
+input{padding:10px 14px;border:2px solid var(--line);border-radius:10px;width:160px;font-size:20px;letter-spacing:4px}
+.stage{background:#fff;border:2px solid var(--line);border-radius:18px;min-height:380px;padding:30px 24px;display:flex;flex-direction:column;justify-content:center}
+.cloud{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 22px;line-height:1.15}
+.cloud span{font-weight:800;white-space:nowrap}
+.meta{margin:0 0 10px;color:#4a5878}
+.empty{text-align:center;color:#6b7690}
+.err{color:#c0392b;min-height:26px;margin:8px 0}
+.hide{display:none}
+.hint{font-size:16px;color:#6b7690;margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>교사용 – 졸업영상 감상 결과</h1><span id="stamp"></span></header>
+<main>
+  <section id="login">
+    <p>선생님 번호를 입력하세요.</p>
+    <div class="row"><input id="pw" type="password" inputmode="numeric" autocomplete="off" aria-label="선생님 번호"><button class="act" id="enter">열기</button></div>
+    <div class="err" id="loginErr" role="alert"></div>
+  </section>
+
+  <section id="view" class="hide">
+    <div class="row"><b>반</b><span id="clsTabs" class="row" style="margin:0"></span><button class="act" id="reload" style="margin-left:auto">새로고침</button></div>
+    <div class="row"><b>모둠</b><span id="grpTabs" class="row" style="margin:0"></span></div>
+    <p class="meta" id="meta"></p>
+    <div class="stage"><div id="cloud" class="cloud"></div></div>
+    <p class="hint">글자가 클수록 더 많은 친구가 고른 말이에요. 수업에서 공개하기 전에 미리 확인해 보세요.</p>
+  </section>
+</main>
+
+<script>
+// ★ index.html과 같은 Apps Script 웹 앱 주소를 붙여 넣으세요.
+const API_URL = "https://script.google.com/macros/s/AKfycbxr96aMOoPXckxd6BXnIKBJHQUOaW02f9x8TEFideBoe6yS8Dhx63xOoacNbxLdwkgN/exec";
+
+const $ = id => document.getElementById(id);
+const COLORS = ["#26396b","#c2410c","#0f766e","#7c3aed","#b45309","#be185d","#1d4ed8","#15803d"];
+let pw = "", cls = 1, grp = 1, data = null;
+
+function hash(s){ let h = 0; for (const c of s) h = (h*31 + c.charCodeAt(0)) >>> 0; return h; }
+function tabs(box, list, cur, onPick, sub){
+  box.textContent = "";
+  list.forEach(n => {
+    const b = document.createElement("button");
+    b.className = "tab"; b.setAttribute("aria-pressed", n === cur);
+    b.textContent = n + (box.id === "clsTabs" ? "반" : "모둠");
+    if (sub && sub(n) !== null){ const s = document.createElement("small"); s.textContent = " (" + sub(n) + "명)"; b.appendChild(s); }
+    b.onclick = () => onPick(n);
+    box.appendChild(b);
+  });
+}
+async function fetchResults(){
+  const url = API_URL + "?action=results&cls=" + cls + "&pw=" + encodeURIComponent(pw);
+  const res = await fetch(url);
+  return res.json();
+}
+async function reload(){
+  $("meta").textContent = "불러오는 중…";
+  try{
+    const j = await fetchResults();
+    if (!j.ok) throw new Error(j.error);
+    data = j.groups; $("stamp").textContent = new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"}) + " 기준";
+    render();
+  }catch(e){
+    $("meta").textContent = e.message === "pw" ? "번호가 맞지 않아요." : "결과를 불러오지 못했어요. 인터넷과 웹 앱 주소를 확인해 주세요.";
+  }
+}
+function render(){
+  tabs($("clsTabs"), [1,2,3,4,5], cls, n => { cls = n; reload(); });
+  tabs($("grpTabs"), [1,2,3,4,5], grp, n => { grp = n; render(); }, n => data && data[n] ? data[n].n : 0);
+  const g = data && data[grp], box = $("cloud"); box.textContent = "";
+  $("meta").textContent = cls + "반 " + grp + "모둠 영상을 본 친구들의 생각" + (g ? " – " + g.n + "명 응답" : "");
+  const entries = g ? Object.entries(g.words) : [];
+  if (!entries.length){
+    const p = document.createElement("p"); p.className = "empty"; p.textContent = "아직 응답이 없어요."; box.appendChild(p); return;
+  }
+  entries.sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0],"ko"));
+  const max = entries[0][1], min = entries[entries.length-1][1];
+  const ordered = [];   // 가장 많이 고른 말을 가운데로 배치
+  entries.forEach((e,i) => i % 2 ? ordered.unshift(e) : ordered.push(e));
+  ordered.forEach(([w,c]) => {
+    const s = document.createElement("span");
+    const ratio = max === min ? 0.6 : (c-min)/(max-min);
+    s.textContent = w;
+    s.title = c + "명";
+    s.style.fontSize = (22 + ratio*54) + "px";
+    s.style.color = COLORS[hash(w) % COLORS.length];
+    box.appendChild(s);
+  });
+}
+$("enter").onclick = async () => {
+  pw = $("pw").value.trim(); $("loginErr").textContent = "";
+  if (!pw) return;
+  try{
+    const j = await fetchResults();
+    if (!j.ok) { $("loginErr").textContent = j.error === "pw" ? "번호가 맞지 않아요." : "설정을 확인해 주세요: " + j.error; return; }
+    data = j.groups; $("login").classList.add("hide"); $("view").classList.remove("hide"); render();
+  }catch(e){ $("loginErr").textContent = "연결하지 못했어요. 웹 앱 주소와 인터넷을 확인해 주세요."; }
+};
+$("pw").addEventListener("keydown", e => { if (e.key === "Enter") $("enter").click(); });
+$("reload").onclick = reload;
+</script>
+</body>
+</html>
